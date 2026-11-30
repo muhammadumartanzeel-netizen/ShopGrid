@@ -1,5 +1,7 @@
 import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import legacy from '@vitejs/plugin-legacy'
+import postcssPresetEnv from 'postcss-preset-env'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -14,12 +16,14 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: process.env.SHOPGRID_NATIVE ? './' : process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
+    css: { postcss: { plugins: [postcssPresetEnv({ browsers: ['Chrome >= 61', 'iOS >= 14', 'Edge >= 109'], stage: 2, features: { 'cascade-layers': true, 'custom-properties': false } })] } },
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
     },
     plugins: [
 react(),
+      legacy({ targets: ["Chrome >= 61", "iOS >= 14", "Edge >= 109"], modernTargets: ["Chrome >= 64", "iOS >= 14", "Edge >= 109"], modernPolyfills: true }),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
       figmaErrorOverlayReplay(),

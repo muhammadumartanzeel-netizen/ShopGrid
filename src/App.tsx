@@ -1047,6 +1047,10 @@ function App() {
                         return;
                       }
                       if (!folder) return notify("Choose a storage destination first.");
+                      if (typeof MediaRecorder === "undefined")
+                        return notify(
+                          "Video recording is unavailable on this device. iOS 14.3 or newer is required for browser recording.",
+                        );
                       const r = new MediaRecorder(stream);
                       const parts: BlobPart[] = [];
                       r.ondataavailable = (e) => parts.push(e.data);
@@ -1170,6 +1174,10 @@ function App() {
                       className="btn"
                       onClick={async () => {
                         try {
+                          if (typeof MediaRecorder === "undefined")
+                            return notify(
+                              "Voice recording is unavailable on this device. You can still send text and attach media files.",
+                            );
                           const s = await navigator.mediaDevices.getUserMedia({ audio: true });
                           const r = new MediaRecorder(s);
                           const parts: BlobPart[] = [];

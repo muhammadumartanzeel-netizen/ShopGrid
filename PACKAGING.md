@@ -13,6 +13,18 @@ Then open Actions → Build ShopGrid packages → Run workflow. No APK, IPA, or 
 
 The original ShopGrid icon combines a market canopy with a four-cell inventory grid in sage, cream, and gold. The vector master is `src/app/App.tsx`; run `pnpm run icons` to export SVG, 1024px PNG, 64px favicon, and 180px Apple touch icon. Capacitor generates platform-specific Android/iOS icon sets from `assets/icon-only.png`; Electron uses the same original icon. Install `sharp` platform binaries when installing dependencies if your package-manager policy blocks native modules.
 
+## Supported OS targets
+
+- **Windows 10 and Windows 11, x64**: Electron packages its own Chromium runtime, so the system browser is not used. Windows on ARM / 32-bit Windows are not included in the current installer target.
+- **Android 8.0+**: generated Gradle projects explicitly use minimum SDK 26. Keep Android System WebView updated. The app includes a legacy JavaScript bundle for older webviews.
+- **iPhone iOS 14.0+**: Capacitor core, CLI, Android, and iOS are aligned on 7.6.11 (Capacitor 8 requires iOS 15). The Xcode and CocoaPods deployment targets are set to 14.0. The prepared iOS workflow uses the CocoaPods workspace.
+
+The web build transpiles legacy JavaScript, includes missing standard-library features and a cryptographically secure `randomUUID` fallback, and flattens CSS cascade layers for iOS 14. These are **configured targets, not device certification**. Physical-device testing and native builds remain necessary.
+
+Feature exceptions: native/browser camera permissions are required; iOS 14.0–14.2 lacks browser MediaRecorder, so recording is unavailable there (text and attached media remain available). Camera barcode detection and external-folder recording depend on browser APIs; native mobile external-storage support is not yet implemented. iOS packages still require Apple signing to install.
+
+**Workflow update needed:** if you already created `.github/workflows/packages.yml`, replace its contents with the updated `build-workflows/packages.yml` before building. The iOS build now needs `-workspace ios/App/App.xcworkspace` rather than `-project` for Capacitor 7. The integration still cannot upload workflow changes on your behalf.
+
 ## Receipt storage
 Keep compact sales records in the database, tied to the authenticated user's ID. Receipts are rendered from those records: no receipt PDFs or video files are stored in the database. Print / Save PDF uses the browser/system print dialog; Download receipt saves a text copy. Browser download settings can ask where to save (including an external drive). Never make an external drive mandatory for sales.
 
