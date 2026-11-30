@@ -1,0 +1,14 @@
+{
+  "description": "Manage store inventory, barcode sales, expenses, CCTV recordings, and team messaging in one streamlined platform built for shopkeepers in KPK, Pakistan.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  },
+  "title": "ShopGrid",
+  "icons": {
+    "icon": "/favicon.png"
+  }
+}
