@@ -1,7 +1,23 @@
+# ShopGrid — fixed build workflow (.apk / .ipa / .exe)
+# Place this file at: .github/workflows/packages.yml
+#
+# Fixes vs. the failing version:
+#  1. checkout with lfs: true — assets/icon-only.png is Git LFS tracked, and the
+#     old workflow fetched an LFS *pointer text file*, which made electron-builder
+#     fail on Windows ("invalid icon").
+#  2. `pnpm run icons` added to the Windows job — regenerates a valid 1024px PNG
+#     icon via sharp so the exe build does not depend on LFS at all.
+#  3. iOS: build the CocoaPods WORKSPACE (ios/App/App.xcworkspace) instead of the
+#     bare xcodeproj — Capacitor 7 Pods cannot be resolved from the project alone.
+#  4. Android: removed android-actions/setup-android@v3 (it failed, and is
+#     unnecessary — ubuntu-latest already ships the Android SDK with licenses).
+#  5. push trigger on workflow-file changes so fixes build automatically.
 name: Build ShopGrid packages
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+    paths: ['.github/workflows/**']
     tags: ['v*']
 permissions:
   contents: read
@@ -10,6 +26,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with: {lfs: true}
       - uses: pnpm/action-setup@v4
         with: {version: 10.34.3}
       - uses: actions/setup-node@v4
@@ -18,6 +35,7 @@ jobs:
       - run: node node_modules/electron/install.js
       - run: pnpm run build
         env: {SHOPGRID_NATIVE: '1'}
+      - run: pnpm run icons
       - run: pnpm exec electron-builder --win nsis --publish never
         env: {CSC_IDENTITY_AUTO_DISCOVERY: 'false'}
       - uses: actions/upload-artifact@v4
@@ -26,13 +44,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: {lfs: true}
       - uses: pnpm/action-setup@v4
         with: {version: 10.34.3}
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: pnpm}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: 21}
-      - uses: android-actions/setup-android@v3
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
         env: {SHOPGRID_NATIVE: '1'}
@@ -48,6 +66,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+        with: {lfs: true}
       - uses: pnpm/action-setup@v4
         with: {version: 10.34.3}
       - uses: actions/setup-node@v4
@@ -60,7 +79,7 @@ jobs:
       - run: node scripts/native-permissions.mjs
       - run: pnpm exec capacitor-assets generate --ios --assetPath assets
       - run: pnpm exec cap sync ios
-      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$PWD/build/ShopGrid.xcarchive" CODE_SIGNING_ALLOWED=NO archive
+      - run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$PWD/build/ShopGrid.xcarchive" IPHONEOS_DEPLOYMENT_TARGET=14.0 CODE_SIGNING_ALLOWED=NO archive
       - run: mkdir -p build/Payload && cp -R build/ShopGrid.xcarchive/Products/Applications/App.app build/Payload/ && cd build && zip -r ShopGrid-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with: {name: ShopGrid-iOS-UNSIGNED-not-installable, path: build/ShopGrid-unsigned.ipa, if-no-files-found: error}
